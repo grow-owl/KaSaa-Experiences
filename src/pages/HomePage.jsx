@@ -730,7 +730,7 @@ export default function HomePage({ onOpenEnquiry }) {
                 className="w-[260px] sm:w-[300px] md:w-[320px] shrink-0 snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
               >
                 {/* Visual Image with Duration Overlay */}
-                <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden">
+                <div className="relative aspect-square bg-[#EAE5D9] overflow-hidden">
                   <img
                     src={activity.image}
                     alt={activity.title}
@@ -1105,14 +1105,11 @@ export default function HomePage({ onOpenEnquiry }) {
 
         {/* Horizontal Side-Scroll Food Cards Track with Reveal Snap */}
         <div className="relative min-w-0 space-y-4">
-          {/* Left-aligned Badges: Food is our Love Language & Our Best Sellers */}
+          {/* Left-aligned Badge: Food is our Love Language */}
           <div className="flex flex-wrap items-center justify-start gap-2.5 px-1 text-left">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E9BF69]/20 text-[#7D5B18] text-xs font-bold tracking-wider border border-[#E9BF69]/30">
               <Utensils className="w-3.5 h-3.5 text-[#B37B15]" />
               <span>Food is our Love Language</span>
-            </div>
-            <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E9BF69]/20 text-[#7D5B18] text-xs font-bold tracking-wider border border-[#E9BF69]/30">
-              <span>Our Best Sellers</span>
             </div>
           </div>
 
@@ -1249,7 +1246,7 @@ export default function HomePage({ onOpenEnquiry }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Watch reel: ${reel.title} on Instagram`}
-                className="w-[260px] sm:w-[290px] md:w-[310px] shrink-0 snap-center group relative aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-4 sm:p-5 border border-[#E2DDD0] bg-neutral-900 hover:-translate-y-1.5 cursor-pointer"
+                className="w-[260px] sm:w-[300px] md:w-[330px] lg:w-[350px] shrink-0 snap-center group relative aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-4 sm:p-5 border border-[#E2DDD0] bg-neutral-900 hover:-translate-y-1.5 cursor-pointer"
               >
                 {/* Thumbnail image if available, else neutral placeholder */}
                 {reel.thumbnail ? (
