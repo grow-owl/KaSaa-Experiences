@@ -322,61 +322,61 @@ const FEATURED_FOOD_ITEMS = [
     id: 'peri-peri-fries',
     title: 'Peri - Peri Fries',
     price: '250',
-    image: '', // reserved for future upload
+    image: '/images/dishes/fries.webp',
   },
   {
     id: 'chinese-bhel',
     title: 'Chinese Bhel',
     price: '250',
-    image: '', // reserved for future upload
+    image: '/images/dishes/chinese_bhel.webp',
   },
   {
     id: 'korean-ramen',
     title: 'Korean Ramen',
     price: '300',
-    image: '', // reserved for future upload
+    image: '/images/dishes/korean_ramen.webp',
   },
   {
     id: 'maggie-chop',
     title: 'Maggie Chop',
     price: '250',
-    image: '', // reserved for future upload
+    image: '/images/dishes/maggie_chop.webp',
   },
   {
     id: 'noodles',
     title: 'Noodles',
     price: '300',
-    image: '', // reserved for future upload
+    image: '/images/dishes/noodles.webp',
   },
   {
     id: 'farmhouse-pizza',
     title: 'Farmhouse Pizza',
     price: '350',
-    image: '', // reserved for future upload
+    image: '/images/dishes/pizza.webp',
   },
   {
     id: 'white-sauce-pasta',
     title: 'White Sauce Pasta',
     price: '350',
-    image: '', // reserved for future upload
+    image: '/images/dishes/pasta.webp',
   },
   {
     id: 'cheese-garlic-bread',
     title: 'Cheese Garlic Bread',
     price: '250',
-    image: '', // reserved for future upload
+    image: '/images/dishes/garlic_bread.webp',
   },
   {
     id: 'nachos-with-salsa',
     title: 'Nachos with Salsa',
     price: '200',
-    image: '', // reserved for future upload
+    image: '/images/dishes/nachos.webp',
   },
   {
     id: 'wai-wai-bhel',
     title: 'Wai Wai Bhel',
     price: '200',
-    image: '', // reserved for future upload
+    image: '/images/dishes/wai_wai.webp',
   },
 ];
 
