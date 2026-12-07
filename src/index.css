@@ -25,7 +25,7 @@
 @layer base {
   html, body {
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
   }
 
@@ -34,7 +34,7 @@
     color: var(--color-charcoal);
     font-family: var(--font-sans);
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -67,6 +67,15 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Hide scrollbars on horizontal carousels and filter strips */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom subtle scrollbar */

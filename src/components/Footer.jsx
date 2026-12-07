@@ -163,6 +163,9 @@ export default function Footer({ onOpenEnquiry }) {
             <Link to="/booking-cancellation-policy" className="hover:text-[#F8F4EB] transition-colors">
               Booking & Rescheduling Terms
             </Link>
+            <Link to="/return-policy" className="hover:text-[#F8F4EB] transition-colors">
+              Return & Refund Policy
+            </Link>
             <Link to="/privacy-policy" className="hover:text-[#F8F4EB] transition-colors">
               Privacy Policy
             </Link>

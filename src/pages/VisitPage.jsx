@@ -1,4 +1,4 @@
-import { ArrowLeft, MapPin, Clock, Compass, ExternalLink, MessageCircle, Car, Info, ShieldAlert, Phone } from 'lucide-react';
+import { ArrowLeft, MapPin, Clock, Compass, ExternalLink, MessageCircle, Car, Info, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import ImagePlaceholder from '../components/ImagePlaceholder';
@@ -94,18 +94,6 @@ export default function VisitPage({ onOpenEnquiry }) {
                 <span className="text-base font-bold text-[#245449]">{siteConfig.hours.display}</span>
               </div>
             </div>
-
-            {siteConfig.hours.isProvisional && (
-              <div className="p-3.5 rounded-xl bg-[#FFF8E7] border border-[#E9BF69]/60 text-xs text-[#7A5B18] space-y-1 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#963E23] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block text-[#61450C]">Provisional Hours Note:</strong>
-                  <span>
-                    Hours are currently sourced from public directory listings (11:00 AM – 8:00 PM daily). Final confirmation from the studio owner will be verified prior to official launch.
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Direct Call & WhatsApp Card */}

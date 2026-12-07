@@ -265,7 +265,7 @@ export default function Navbar({ onOpenEnquiry, onMobileMenuToggle }) {
             <Logo isScrolled={isScrolled} />
 
             {/* Desktop Nav Items */}
-            <div className="hidden md:flex items-center gap-0.5 lg:gap-1.5 xl:gap-2">
+            <div className="hidden lg:flex items-center gap-1 xl:gap-2">
               {/* Home Link */}
               <Link
                 to="/"
@@ -484,7 +484,7 @@ export default function Navbar({ onOpenEnquiry, onMobileMenuToggle }) {
             </div>
 
             {/* Desktop Primary CTA */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => onOpenEnquiry('general')}
@@ -497,7 +497,7 @@ export default function Navbar({ onOpenEnquiry, onMobileMenuToggle }) {
             </div>
 
             {/* Mobile Quick Action & Menu Button */}
-            <div className="flex md:hidden items-center gap-2">
+            <div className="flex lg:hidden items-center gap-2">
               <button
                 type="button"
                 onClick={() => onOpenEnquiry('general')}
@@ -528,7 +528,7 @@ export default function Navbar({ onOpenEnquiry, onMobileMenuToggle }) {
           ============================================================= */}
       {mobileMenuOpen &&
         createPortal(
-          <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-start">
+          <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-start">
             {/* Dark Backdrop */}
             <div
               className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, AlertCircle, CheckCircle, Clock } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEOHead from '../components/SEOHead';
 import { siteConfig } from '../data/siteConfig';
@@ -28,17 +28,6 @@ export default function BookingPolicyPage() {
           Booking, Rescheduling & Studio Policy
         </h1>
         <p className="text-xs text-[#535953]">Operational Guidelines for Studio Visitors</p>
-      </div>
-
-      {/* Legal Review Notice */}
-      <div className="p-4 rounded-xl bg-[#FFF8E7] border border-[#E9BF69] flex items-start gap-3 text-xs text-[#7A5B18]">
-        <AlertCircle className="w-5 h-5 text-[#C86F50] shrink-0 mt-0.5" />
-        <div>
-          <strong className="block text-[#61450C] font-semibold">Provisional Operational Terms</strong>
-          <span>
-            These guidelines describe standard workshop reservation procedures. Specific terms will be confirmed directly with the studio manager upon your WhatsApp enquiry.
-          </span>
-        </div>
       </div>
 
       {/* Content */}

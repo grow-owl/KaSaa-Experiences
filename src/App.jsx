@@ -15,6 +15,7 @@ import { getBrochureCategory } from './data/brochureActivities';
 import VisitPage from './pages/VisitPage';
 import OurStoryPage from './pages/OurStoryPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import ReturnPolicyPage from './pages/ReturnPolicyPage';
 import BookingPolicyPage from './pages/BookingPolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
 import DiyKitsPage from './pages/DiyKitsPage';
@@ -66,7 +67,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8F4EB] text-[#242824] pb-20 md:pb-0">
+    <div className="flex flex-col min-h-screen overflow-x-clip bg-[#F8F4EB] text-[#242824] pb-20 md:pb-0">
       <ScrollToTop />
 
       {/* Primary Sticky Navbar */}
@@ -92,6 +93,8 @@ export default function App() {
           <Route path="/diy-kids" element={<Navigate to="/diy-kits" replace />} />
           <Route path="/visit" element={<VisitPage onOpenEnquiry={handleOpenEnquiry} />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/return-policy" element={<ReturnPolicyPage />} />
+          <Route path="/refund-policy" element={<Navigate to="/return-policy" replace />} />
           <Route path="/booking-cancellation-policy" element={<BookingPolicyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

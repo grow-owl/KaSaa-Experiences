@@ -322,61 +322,61 @@ const FEATURED_FOOD_ITEMS = [
     id: 'peri-peri-fries',
     title: 'Peri - Peri Fries',
     price: '250',
-    image: '/images/dishes/fries.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'chinese-bhel',
     title: 'Chinese Bhel',
     price: '250',
-    image: '/images/dishes/chinese_bhel.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'korean-ramen',
     title: 'Korean Ramen',
     price: '300',
-    image: '/images/dishes/korean_ramen.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'maggie-chop',
     title: 'Maggie Chop',
     price: '250',
-    image: '/images/dishes/maggie_chop.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'noodles',
     title: 'Noodles',
     price: '300',
-    image: '/images/dishes/noodles.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'farmhouse-pizza',
     title: 'Farmhouse Pizza',
     price: '350',
-    image: '/images/dishes/pizza.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'white-sauce-pasta',
     title: 'White Sauce Pasta',
     price: '350',
-    image: '/images/dishes/pasta.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'cheese-garlic-bread',
     title: 'Cheese Garlic Bread',
     price: '250',
-    image: '/images/dishes/garlic_bread.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'nachos-with-salsa',
     title: 'Nachos with Salsa',
     price: '200',
-    image: '/images/dishes/nachos.webp',
+    image: '', // reserved for future upload
   },
   {
     id: 'wai-wai-bhel',
     title: 'Wai Wai Bhel',
     price: '200',
-    image: '/images/dishes/wai_wai.webp',
+    image: '', // reserved for future upload
   },
 ];
 
@@ -389,6 +389,125 @@ function SectionDivider() {
   );
 }
 
+/**
+ * Shared horizontal carousel hook with smooth programmatic scrolling,
+ * rAF-throttled manual scroll tracking, and no scroll-fight flicker.
+ */
+function useCarousel() {
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const isProgrammaticRef = useRef(false);
+  const timeoutRef = useRef(null);
+
+  const checkScroll = React.useCallback(() => {
+    if (isProgrammaticRef.current) return;
+    const container = scrollRef.current;
+    if (!container) return;
+
+    const { scrollLeft, scrollWidth, clientWidth } = container;
+    const children = container.children;
+    if (!children || children.length === 0) return;
+
+    if (scrollLeft <= 5) {
+      setActiveIndex(0);
+      return;
+    }
+    if (scrollLeft >= scrollWidth - clientWidth - 5) {
+      setActiveIndex(children.length - 1);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    let closestIndex = 0;
+    let minDistance = Infinity;
+    for (let i = 0; i < children.length; i++) {
+      const childRect = children[i].getBoundingClientRect();
+      const childCenter = childRect.left + childRect.width / 2;
+      const distance = Math.abs(childCenter - containerCenter);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIndex = i;
+      }
+    }
+    setActiveIndex(closestIndex);
+  }, []);
+
+  const scrollToIndex = React.useCallback((index) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const children = container.children;
+    if (!children || !children[index]) return;
+
+    const child = children[index];
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const targetLeft = Math.max(
+      0,
+      Math.min(maxScroll, child.offsetLeft - (container.clientWidth - child.offsetWidth) / 2)
+    );
+
+    isProgrammaticRef.current = true;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setActiveIndex(index);
+
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+
+    timeoutRef.current = setTimeout(() => {
+      isProgrammaticRef.current = false;
+    }, 550);
+  }, []);
+
+  const scrollByDirection = React.useCallback((direction) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const children = container.children;
+    if (!children || children.length === 0) return;
+
+    setActiveIndex((prev) => {
+      const targetIndex = direction === 'left'
+        ? Math.max(0, prev - 1)
+        : Math.min(children.length - 1, prev + 1);
+      const child = children[targetIndex];
+      if (child) {
+        const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+        const targetLeft = Math.max(
+          0,
+          Math.min(maxScroll, child.offsetLeft - (container.clientWidth - child.offsetWidth) / 2)
+        );
+        isProgrammaticRef.current = true;
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+        timeoutRef.current = setTimeout(() => {
+          isProgrammaticRef.current = false;
+        }, 550);
+      }
+      return targetIndex;
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(checkScroll);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', checkScroll);
+    checkScroll();
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', checkScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, [checkScroll]);
+
+  return { scrollRef, activeIndex, scrollToIndex, scrollByDirection };
+}
+
 export default function HomePage({ onOpenEnquiry }) {
   const navigate = useNavigate();
 
@@ -396,413 +515,41 @@ export default function HomePage({ onOpenEnquiry }) {
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
 
-  // Top 10 Activities Horizontal Scroll State & Ref
-  const activitiesScrollRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const checkActivitiesScroll = React.useCallback(() => {
-    const container = activitiesScrollRef.current;
-    if (!container) return;
-
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    setCanScrollLeft(scrollLeft > 15);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 15);
-
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    // Boundary snap overrides for instant accuracy at extremes
-    if (scrollLeft <= 15) {
-      setActiveIndex(0);
-      return;
-    }
-    if (scrollLeft >= scrollWidth - clientWidth - 25) {
-      setActiveIndex(children.length - 1);
-      return;
-    }
-
-    // Precise center-focal calculation: identify the card closest to the visible center
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < children.length; i++) {
-      const childRect = children[i].getBoundingClientRect();
-      const childCenter = childRect.left + childRect.width / 2;
-      const distance = Math.abs(childCenter - containerCenter);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = i;
-      }
-    }
-
-    setActiveIndex(closestIndex);
-  }, []);
-
-  const scrollToActivityIndex = (index) => {
-    const container = activitiesScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (children && children[index]) {
-      children[index].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-      setActiveIndex(index);
-    }
-  };
-
-  const scrollActivities = (direction) => {
-    const container = activitiesScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    const targetIndex = direction === 'left'
-      ? Math.max(0, activeIndex - 1)
-      : Math.min(children.length - 1, activeIndex + 1);
-
-    scrollToActivityIndex(targetIndex);
-  };
-
-  useEffect(() => {
-    const el = activitiesScrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkActivitiesScroll, { passive: true });
-      window.addEventListener('resize', checkActivitiesScroll);
-      checkActivitiesScroll();
-      return () => {
-        el.removeEventListener('scroll', checkActivitiesScroll);
-        window.removeEventListener('resize', checkActivitiesScroll);
-      };
-    }
-  }, [checkActivitiesScroll]);
-
-  // Date Plans Side-Scroll State & Handlers (same as Our Best Sellers)
-  const datePlansScrollRef = useRef(null);
-  const [activeDateIndex, setActiveDateIndex] = useState(0);
-
-  const checkDatePlansScroll = React.useCallback(() => {
-    const container = datePlansScrollRef.current;
-    if (!container) return;
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    if (scrollLeft <= 15) {
-      setActiveDateIndex(0);
-      return;
-    }
-    if (scrollLeft >= scrollWidth - clientWidth - 25) {
-      setActiveDateIndex(children.length - 1);
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < children.length; i++) {
-      const childRect = children[i].getBoundingClientRect();
-      const childCenter = childRect.left + childRect.width / 2;
-      const distance = Math.abs(childCenter - containerCenter);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = i;
-      }
-    }
-
-    setActiveDateIndex(closestIndex);
-  }, []);
-
-  const scrollToDateIndex = (index) => {
-    const container = datePlansScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (children && children[index]) {
-      children[index].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-      setActiveDateIndex(index);
-    }
-  };
-
-  const scrollDatePlans = (direction) => {
-    const container = datePlansScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    const targetIndex = direction === 'left'
-      ? Math.max(0, activeDateIndex - 1)
-      : Math.min(children.length - 1, activeDateIndex + 1);
-
-    scrollToDateIndex(targetIndex);
-  };
-
-  useEffect(() => {
-    const el = datePlansScrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkDatePlansScroll, { passive: true });
-      window.addEventListener('resize', checkDatePlansScroll);
-      checkDatePlansScroll();
-      return () => {
-        el.removeEventListener('scroll', checkDatePlansScroll);
-        window.removeEventListener('resize', checkDatePlansScroll);
-      };
-    }
-  }, [checkDatePlansScroll]);
-
-  // Group Experiences Side-Scroll State & Handlers (same as Our Best Sellers)
-  const groupScrollRef = useRef(null);
-  const [activeGroupIndex, setActiveGroupIndex] = useState(0);
-
-  const checkGroupScroll = React.useCallback(() => {
-    const container = groupScrollRef.current;
-    if (!container) return;
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    if (scrollLeft <= 15) {
-      setActiveGroupIndex(0);
-      return;
-    }
-    if (scrollLeft >= scrollWidth - clientWidth - 25) {
-      setActiveGroupIndex(children.length - 1);
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < children.length; i++) {
-      const childRect = children[i].getBoundingClientRect();
-      const childCenter = childRect.left + childRect.width / 2;
-      const distance = Math.abs(childCenter - containerCenter);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = i;
-      }
-    }
-
-    setActiveGroupIndex(closestIndex);
-  }, []);
-
-  const scrollToGroupIndex = (index) => {
-    const container = groupScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (children && children[index]) {
-      children[index].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-      setActiveGroupIndex(index);
-    }
-  };
-
-  const scrollGroupExperiences = (direction) => {
-    const container = groupScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    const targetIndex = direction === 'left'
-      ? Math.max(0, activeGroupIndex - 1)
-      : Math.min(children.length - 1, activeGroupIndex + 1);
-
-    scrollToGroupIndex(targetIndex);
-  };
-
-  useEffect(() => {
-    const el = groupScrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkGroupScroll, { passive: true });
-      window.addEventListener('resize', checkGroupScroll);
-      checkGroupScroll();
-      return () => {
-        el.removeEventListener('scroll', checkGroupScroll);
-        window.removeEventListener('resize', checkGroupScroll);
-      };
-    }
-  }, [checkGroupScroll]);
-
-  // Food Items Side-Scroll State & Handlers
-  const foodScrollRef = useRef(null);
-  const [activeFoodIndex, setActiveFoodIndex] = useState(0);
-
-  const checkFoodScroll = React.useCallback(() => {
-    const container = foodScrollRef.current;
-    if (!container) return;
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    if (scrollLeft <= 15) {
-      setActiveFoodIndex(0);
-      return;
-    }
-    if (scrollLeft >= scrollWidth - clientWidth - 25) {
-      setActiveFoodIndex(children.length - 1);
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < children.length; i++) {
-      const childRect = children[i].getBoundingClientRect();
-      const childCenter = childRect.left + childRect.width / 2;
-      const distance = Math.abs(childCenter - containerCenter);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = i;
-      }
-    }
-
-    setActiveFoodIndex(closestIndex);
-  }, []);
-
-  const scrollToFoodIndex = (index) => {
-    const container = foodScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (children && children[index]) {
-      children[index].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-      setActiveFoodIndex(index);
-    }
-  };
-
-  const scrollFoodItems = (direction) => {
-    const container = foodScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    const targetIndex = direction === 'left'
-      ? Math.max(0, activeFoodIndex - 1)
-      : Math.min(children.length - 1, activeFoodIndex + 1);
-
-    scrollToFoodIndex(targetIndex);
-  };
-
-  useEffect(() => {
-    const el = foodScrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkFoodScroll, { passive: true });
-      window.addEventListener('resize', checkFoodScroll);
-      checkFoodScroll();
-      return () => {
-        el.removeEventListener('scroll', checkFoodScroll);
-        window.removeEventListener('resize', checkFoodScroll);
-      };
-    }
-  }, [checkFoodScroll]);
-
-  // Instagram Reels Side-Scroll State & Handlers
-  const reelsScrollRef = useRef(null);
-  const [activeReelIndex, setActiveReelIndex] = useState(0);
-
-  const checkReelsScroll = React.useCallback(() => {
-    const container = reelsScrollRef.current;
-    if (!container) return;
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    if (scrollLeft <= 15) {
-      setActiveReelIndex(0);
-      return;
-    }
-    if (scrollLeft >= scrollWidth - clientWidth - 25) {
-      setActiveReelIndex(children.length - 1);
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-
-    let closestIndex = 0;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < children.length; i++) {
-      const childRect = children[i].getBoundingClientRect();
-      const childCenter = childRect.left + childRect.width / 2;
-      const distance = Math.abs(childCenter - containerCenter);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = i;
-      }
-    }
-
-    setActiveReelIndex(closestIndex);
-  }, []);
-
-  const scrollToReelIndex = (index) => {
-    const container = reelsScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (children && children[index]) {
-      children[index].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-      setActiveReelIndex(index);
-    }
-  };
-
-  const scrollReels = (direction) => {
-    const container = reelsScrollRef.current;
-    if (!container) return;
-    const children = container.children;
-    if (!children || children.length === 0) return;
-
-    const targetIndex = direction === 'left'
-      ? Math.max(0, activeReelIndex - 1)
-      : Math.min(children.length - 1, activeReelIndex + 1);
-
-    scrollToReelIndex(targetIndex);
-  };
-
-  useEffect(() => {
-    const el = reelsScrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', checkReelsScroll, { passive: true });
-      window.addEventListener('resize', checkReelsScroll);
-      checkReelsScroll();
-      return () => {
-        el.removeEventListener('scroll', checkReelsScroll);
-        window.removeEventListener('resize', checkReelsScroll);
-      };
-    }
-  }, [checkReelsScroll]);
+  // Horizontal Carousels State & Handlers
+  const {
+    scrollRef: activitiesScrollRef,
+    activeIndex,
+    scrollToIndex: scrollToActivityIndex,
+    scrollByDirection: scrollActivities,
+  } = useCarousel();
+
+  const {
+    scrollRef: datePlansScrollRef,
+    activeIndex: activeDateIndex,
+    scrollToIndex: scrollToDateIndex,
+    scrollByDirection: scrollDatePlans,
+  } = useCarousel();
+
+  const {
+    scrollRef: groupScrollRef,
+    activeIndex: activeGroupIndex,
+    scrollToIndex: scrollToGroupIndex,
+    scrollByDirection: scrollGroupExperiences,
+  } = useCarousel();
+
+  const {
+    scrollRef: foodScrollRef,
+    activeIndex: activeFoodIndex,
+    scrollToIndex: scrollToFoodIndex,
+    scrollByDirection: scrollFoodItems,
+  } = useCarousel();
+
+  const {
+    scrollRef: reelsScrollRef,
+    activeIndex: activeReelIndex,
+    scrollToIndex: scrollToReelIndex,
+    scrollByDirection: scrollReels,
+  } = useCarousel();
 
   useEffect(() => {
     if (isHeroPaused) return;
@@ -844,9 +591,9 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           1. HERO SECTION (Editorial Desktop / Compact Mobile)
           ------------------------------------------------------------- */}
-      <section className="relative py-8 sm:py-14 lg:py-20">
+      <section className="relative py-6 sm:py-14 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-8 items-center">
             {/* Left Column: Copy & Actions (Desktop ~48%, 6 cols in 12-col grid) */}
             <div className="lg:col-span-6 space-y-6 text-left">
               {/* Main Heading */}
@@ -960,35 +707,34 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           2. TOP 10 BEST-SELLING ACTIVITIES — SIDE SCROLL REVEAL
           ------------------------------------------------------------- */}
-      <section id="experiences" className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12 overflow-hidden w-full max-w-full">
+      <section id="experiences" className="w-full py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
         {/* Section Header: Our Best Sellers */}
-        <div className="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3 px-2 w-full">
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight break-words">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight">
             Our Best Sellers
           </h2>
-          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed">
             The experiences everyone loves and the activities you'll want to try first!
           </p>
         </div>
 
         {/* Horizontal Side-Scroll Cards Track with Reveal Snap */}
-        <div className="relative w-full max-w-full min-w-0">
+        <div className="relative min-w-0">
           <div
             ref={activitiesScrollRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth scroll-pl-4 sm:scroll-pl-0 touch-pan-x w-full max-w-full"
+            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth"
           >
             {TOP_10_ACTIVITIES.map((activity) => (
               <article
                 key={activity.id}
-                className="w-[78vw] min-w-[250px] max-w-[290px] sm:w-[300px] md:w-[320px] shrink-0 snap-start sm:snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
+                className="w-[260px] sm:w-[300px] md:w-[320px] shrink-0 snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
               >
                 {/* Visual Image with Duration Overlay */}
-                <div className="relative aspect-square bg-[#EAE5D9] overflow-hidden">
+                <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden">
                   <img
                     src={activity.image}
                     alt={activity.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                    style={activity.objectPosition ? { objectPosition: activity.objectPosition } : undefined}
                     loading="lazy"
                     decoding="async"
                   />
@@ -1022,7 +768,7 @@ export default function HomePage({ onOpenEnquiry }) {
                     <button
                       type="button"
                       onClick={() => onOpenEnquiry ? onOpenEnquiry(activity.title) : null}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#245449] hover:bg-[#193B33] text-white text-xs font-bold transition-all shadow-xs group-hover:shadow-md active:scale-95 cursor-pointer shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#245449] hover:bg-[#193B33] text-white text-xs font-bold transition-all shadow-xs group-hover:shadow-md active:scale-95 cursor-pointer"
                     >
                       <span>Book Now</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1040,7 +786,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollActivities('left')}
               disabled={activeIndex === 0}
               aria-label="Previous activities"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1052,9 +798,9 @@ export default function HomePage({ onOpenEnquiry }) {
                   type="button"
                   onClick={() => scrollToActivityIndex(idx)}
                   aria-label={`Go to activity ${idx + 1}: ${activity.title}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer shrink-0 ${activeIndex === idx
+                  className={`transition-all duration-300 rounded-full cursor-pointer ${activeIndex === idx
                     ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
-                    : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
+                    : 'w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
                     }`}
                 />
               ))}
@@ -1065,7 +811,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollActivities('right')}
               disabled={activeIndex === TOP_10_ACTIVITIES.length - 1}
               aria-label="Next activities"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1089,137 +835,139 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           3. TOGETHERNESS / DATES & CELEBRATIONS SECTION
           ------------------------------------------------------------- */}
-      <section id="together" className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12 overflow-hidden w-full max-w-full">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3 px-2 w-full">
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight break-words">
-            Date Plans, Sorted!
-          </h2>
-          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed max-w-xl mx-auto">
-            Skip your usual plans and make your next date a little more memorable.
-          </p>
-        </div>
-
-        {/* Horizontal Side-Scroll Date Cards Track with Reveal Snap */}
-        <div className="relative w-full max-w-full min-w-0">
-          <div
-            ref={datePlansScrollRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth scroll-pl-4 sm:scroll-pl-0 touch-pan-x w-full max-w-full"
-          >
-            {DATE_PLANS.map((plan) => (
-              <article
-                key={plan.id}
-                className="w-[78vw] min-w-[250px] max-w-[290px] sm:w-[300px] md:w-[320px] shrink-0 snap-start sm:snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
-              >
-                {/* Image Placeholder Space (Reserved for future image upload) */}
-                <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden flex items-center justify-center">
-                  {plan.image ? (
-                    <img
-                      src={plan.image}
-                      alt={plan.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-[#8C8577] space-y-2 p-4 text-center select-none">
-                      <div className="w-12 h-12 rounded-2xl bg-[#DFD8CA]/80 border border-[#D5CEBF] flex items-center justify-center text-[#963E23] shadow-2xs">
-                        <Heart className="w-5 h-5 text-[#C86F50]" />
-                      </div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#736C5F]">
-                        Photo Coming Soon
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Content Section: Title, Short Description, Price & Book Action Button */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
-                    <h3 className="font-serif font-bold text-lg sm:text-xl text-[#242824] group-hover:text-[#245449] transition-colors leading-snug">
-                      {plan.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#535953] leading-relaxed line-clamp-2">
-                      {plan.description}
-                    </p>
-                  </div>
-
-                  {/* Price Row & Book Action Button */}
-                  <div className="pt-3 border-t border-[#F1ECE1] flex items-center justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#737A73] block">
-                        Price
-                      </span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="font-serif font-black text-xl sm:text-2xl text-[#245449]">
-                          ₹{plan.price}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenEnquiry ? onOpenEnquiry('date', `${plan.title} (₹${plan.price})`) : null}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#245449] hover:bg-[#193B33] text-white text-xs font-bold transition-all shadow-xs group-hover:shadow-md active:scale-95 cursor-pointer shrink-0"
-                    >
-                      <Heart className="w-3.5 h-3.5 text-[#E9BF69]" />
-                      <span>Book Now</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
+      <section id="together" className="w-full py-10 sm:py-16 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
+          {/* Section Header */}
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight">
+              Date Plans, Sorted!
+            </h2>
+            <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed">
+              Skip your usual plans and make your next date a little more memorable.
+            </p>
           </div>
 
-          {/* Interactive Pagination Dots with Left/Right Arrows */}
-          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => scrollDatePlans('left')}
-              disabled={activeDateIndex === 0}
-              aria-label="Previous date plan"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+          {/* Horizontal Side-Scroll Date Cards Track with Reveal Snap */}
+          <div className="relative min-w-0">
+            <div
+              ref={datePlansScrollRef}
+              className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth"
             >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {DATE_PLANS.map((plan, idx) => (
-                <button
+              {DATE_PLANS.map((plan) => (
+                <article
                   key={plan.id}
-                  type="button"
-                  onClick={() => scrollToDateIndex(idx)}
-                  aria-label={`Go to date plan ${idx + 1}: ${plan.title}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer shrink-0 ${activeDateIndex === idx
-                    ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
-                    : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
-                    }`}
-                />
+                  className="w-[260px] sm:w-[300px] md:w-[320px] shrink-0 snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
+                >
+                  {/* Image Placeholder Space (Reserved for future image upload) */}
+                  <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden flex items-center justify-center">
+                    {plan.image ? (
+                      <img
+                        src={plan.image}
+                        alt={plan.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-[#8C8577] space-y-2 p-4 text-center select-none">
+                        <div className="w-12 h-12 rounded-2xl bg-[#DFD8CA]/80 border border-[#D5CEBF] flex items-center justify-center text-[#963E23] shadow-2xs">
+                          <Heart className="w-5 h-5 text-[#C86F50]" />
+                        </div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#736C5F]">
+                          Photo Coming Soon
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Content Section: Title, Short Description, Price & Book Action Button */}
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-1.5">
+                      <h3 className="font-serif font-bold text-lg sm:text-xl text-[#242824] group-hover:text-[#245449] transition-colors leading-snug">
+                        {plan.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#535953] leading-relaxed line-clamp-2">
+                        {plan.description}
+                      </p>
+                    </div>
+
+                    {/* Price Row & Book Action Button */}
+                    <div className="pt-3 border-t border-[#F1ECE1] flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#737A73] block">
+                          Price
+                        </span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="font-serif font-black text-xl sm:text-2xl text-[#245449]">
+                            ₹{plan.price}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenEnquiry ? onOpenEnquiry('date', `${plan.title} (₹${plan.price})`) : null}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#245449] hover:bg-[#193B33] text-white text-xs font-bold transition-all shadow-xs group-hover:shadow-md active:scale-95 cursor-pointer"
+                      >
+                        <Heart className="w-3.5 h-3.5 text-[#E9BF69]" />
+                        <span>Book Now</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => scrollDatePlans('right')}
-              disabled={activeDateIndex === DATE_PLANS.length - 1}
-              aria-label="Next date plan"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+            {/* Interactive Pagination Dots with Left/Right Arrows */}
+            <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => scrollDatePlans('left')}
+                disabled={activeDateIndex === 0}
+                aria-label="Previous date plan"
+                className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-          {/* Plan a Date or Anniversary CTA Button */}
-          <div className="mt-8 sm:mt-10 text-center">
-            <Link
-              to="/celebrations#dates"
-              className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-2xl bg-[#245449] hover:bg-[#193B33] text-[#F8F4EB] font-semibold text-sm sm:text-base transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 group cursor-pointer"
-            >
-              <Heart className="w-4 h-4 text-[#E9BF69]" />
-              <span>Plan a Date or Anniversary</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform ml-0.5" />
-            </Link>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {DATE_PLANS.map((plan, idx) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => scrollToDateIndex(idx)}
+                    aria-label={`Go to date plan ${idx + 1}: ${plan.title}`}
+                    className={`transition-all duration-300 rounded-full cursor-pointer ${activeDateIndex === idx
+                      ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
+                      : 'w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
+                      }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollDatePlans('right')}
+                disabled={activeDateIndex === DATE_PLANS.length - 1}
+                aria-label="Next date plan"
+                className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Plan a Date or Anniversary CTA Button */}
+            <div className="mt-8 sm:mt-10 text-center">
+              <Link
+                to="/celebrations#dates"
+                className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-2xl bg-[#245449] hover:bg-[#193B33] text-[#F8F4EB] font-semibold text-sm sm:text-base transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 group cursor-pointer"
+              >
+                <Heart className="w-4 h-4 text-[#E9BF69]" />
+                <span>Plan a Date or Anniversary</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform ml-0.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -1229,27 +977,27 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           3B. PLANNING, GROUP, EXPERIENCE? — SIDE SCROLL REVEAL (10 Cards)
           ------------------------------------------------------------- */}
-      <section id="group-experiences" className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12 overflow-hidden w-full max-w-full">
+      <section id="group-experiences" className="w-full py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3 px-2 w-full">
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight break-words">
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight">
             Planning a Group Experience?
           </h2>
-          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed">
             From birthday parties and bridal showers to team outings & reunions, we'll help you bring everyone together for memorable time at Kasaa.
           </p>
         </div>
 
         {/* Horizontal Side-Scroll 10 Cards Track with Reveal Snap (Same as Our Best Sellers) */}
-        <div className="relative w-full max-w-full min-w-0">
+        <div className="relative min-w-0">
           <div
             ref={groupScrollRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth scroll-pl-4 sm:scroll-pl-0 touch-pan-x"
+            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth"
           >
             {GROUP_EXPERIENCES.map((exp) => (
               <article
                 key={exp.id}
-                className="w-[78vw] min-w-[250px] max-w-[290px] sm:w-[300px] md:w-[320px] shrink-0 snap-start sm:snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
+                className="w-[260px] sm:w-[300px] md:w-[320px] shrink-0 snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
               >
                 {/* Image Placeholder Space (Reserved for future image upload) */}
                 <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden flex items-center justify-center">
@@ -1293,7 +1041,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollGroupExperiences('left')}
               disabled={activeGroupIndex === 0}
               aria-label="Previous group experience"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1305,9 +1053,9 @@ export default function HomePage({ onOpenEnquiry }) {
                   type="button"
                   onClick={() => scrollToGroupIndex(idx)}
                   aria-label={`Go to group experience ${idx + 1}: ${exp.title}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer shrink-0 ${activeGroupIndex === idx
+                  className={`transition-all duration-300 rounded-full cursor-pointer ${activeGroupIndex === idx
                     ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
-                    : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
+                    : 'w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
                     }`}
                 />
               ))}
@@ -1318,7 +1066,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollGroupExperiences('right')}
               disabled={activeGroupIndex === GROUP_EXPERIENCES.length - 1}
               aria-label="Next group experience"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1343,28 +1091,39 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           4. FOOD MENU PREVIEW — YES, WE SERVE FOOD TOO!
           ------------------------------------------------------------- */}
-      <section id="menu-preview" className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12 overflow-hidden w-full max-w-full">
+      <section id="menu-preview" className="w-full py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3 px-2 w-full">
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight break-words">
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight">
             Yes, We Serve Food Too!
           </h2>
 
-          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed max-w-xl mx-auto">
+          <p className="text-sm sm:text-base text-[#4D534D] leading-relaxed">
             While you spin clay or paint a canvas, our kitchen serves up hot momos, grilled sandwiches, delicious pizzas, ramen bowls and refreshing beverages to keep you fuelled through all the fun.
           </p>
         </div>
 
         {/* Horizontal Side-Scroll Food Cards Track with Reveal Snap */}
-        <div className="relative space-y-4 w-full max-w-full min-w-0">
+        <div className="relative min-w-0 space-y-4">
+          {/* Left-aligned Badges: Food is our Love Language & Our Best Sellers */}
+          <div className="flex flex-wrap items-center justify-start gap-2.5 px-1 text-left">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E9BF69]/20 text-[#7D5B18] text-xs font-bold tracking-wider border border-[#E9BF69]/30">
+              <Utensils className="w-3.5 h-3.5 text-[#B37B15]" />
+              <span>Food is our Love Language</span>
+            </div>
+            <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E9BF69]/20 text-[#7D5B18] text-xs font-bold tracking-wider border border-[#E9BF69]/30">
+              <span>Our Best Sellers</span>
+            </div>
+          </div>
+
           <div
             ref={foodScrollRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth scroll-pl-4 sm:scroll-pl-0 touch-pan-x"
+            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth"
           >
             {FEATURED_FOOD_ITEMS.map((dish) => (
               <article
                 key={dish.id}
-                className="w-[78vw] min-w-[250px] max-w-[290px] sm:w-[280px] md:w-[300px] shrink-0 snap-start sm:snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
+                className="w-[260px] sm:w-[280px] md:w-[300px] shrink-0 snap-center group rounded-3xl bg-white border border-[#E2DDD0] overflow-hidden shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col hover:-translate-y-1.5"
               >
                 {/* Image Placeholder Space (Reserved for future image upload) */}
                 <div className="relative aspect-4/3 bg-[#EAE5D9] overflow-hidden flex items-center justify-center">
@@ -1417,7 +1176,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollFoodItems('left')}
               disabled={activeFoodIndex === 0}
               aria-label="Previous food item"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1429,9 +1188,9 @@ export default function HomePage({ onOpenEnquiry }) {
                   type="button"
                   onClick={() => scrollToFoodIndex(idx)}
                   aria-label={`Go to food item ${idx + 1}: ${dish.title}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer shrink-0 ${activeFoodIndex === idx
+                  className={`transition-all duration-300 rounded-full cursor-pointer ${activeFoodIndex === idx
                     ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
-                    : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
+                    : 'w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
                     }`}
                 />
               ))}
@@ -1442,7 +1201,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollFoodItems('right')}
               disabled={activeFoodIndex === FEATURED_FOOD_ITEMS.length - 1}
               aria-label="Next food item"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1467,13 +1226,9 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           5. INSTAGRAM REELS (8 REELS PLACEHOLDERS)
           ------------------------------------------------------------- */}
-      <section
-        id="reels"
-        className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12 overflow-hidden w-full max-w-full"
-      >
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3 px-2 w-full">
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight break-words">
+      <section id="reels" className="w-full py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl md:text-5xl text-[#242824] tracking-tight">
             Watch KaSaa in Action
           </h2>
           <p className="text-sm sm:text-base text-[#4D534D] max-w-xl mx-auto leading-relaxed">
@@ -1481,11 +1236,11 @@ export default function HomePage({ onOpenEnquiry }) {
           </p>
         </div>
 
-        {/* Horizontal Side-Scroll Instagram Reels Track with Reveal Snap */}
-        <div className="relative space-y-4 w-full max-w-full min-w-0">
+        {/* 8 Instagram Reels Side-Scroll Carousel */}
+        <div className="relative min-w-0">
           <div
             ref={reelsScrollRef}
-            className="flex gap-3.5 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth scroll-pl-4 sm:scroll-pl-0 touch-pan-x"
+            className="flex gap-4 sm:gap-6 overflow-x-auto scrollbar-none snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-1 scroll-smooth"
           >
             {INSTAGRAM_REELS.map((reel) => (
               <a
@@ -1494,9 +1249,9 @@ export default function HomePage({ onOpenEnquiry }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Watch reel: ${reel.title} on Instagram`}
-                className="w-[66vw] min-w-[210px] max-w-[250px] sm:w-[300px] md:w-[330px] lg:w-[350px] shrink-0 snap-start sm:snap-center group relative aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-3.5 sm:p-5 border border-[#E2DDD0] bg-neutral-900 hover:-translate-y-1.5 cursor-pointer"
+                className="w-[260px] sm:w-[290px] md:w-[310px] shrink-0 snap-center group relative aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between p-4 sm:p-5 border border-[#E2DDD0] bg-neutral-900 hover:-translate-y-1.5 cursor-pointer"
               >
-                {/* Thumbnail image if available, else curated background gradient */}
+                {/* Thumbnail image if available, else neutral placeholder */}
                 {reel.thumbnail ? (
                   <img
                     src={reel.thumbnail}
@@ -1504,30 +1259,38 @@ export default function HomePage({ onOpenEnquiry }) {
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
-                  <div className={`absolute inset-0 bg-gradient-to-br ${reel.gradient} opacity-90 group-hover:opacity-100 transition-opacity`} />
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#F5F1E6] via-[#EBF0E7] to-[#F1EADB]">
+                    <div
+                      className="absolute inset-0 opacity-15 pointer-events-none"
+                      style={{
+                        backgroundImage: 'radial-gradient(#245449 1px, transparent 1px)',
+                        backgroundSize: '18px 18px',
+                      }}
+                    />
+                  </div>
                 )}
 
                 {/* Decorative dark gradient vignette for readable text */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/40 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/15 pointer-events-none" />
 
                 {/* Center Play Button Overlay */}
                 <div className="relative z-10 flex-1 flex items-center justify-center">
-                  <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center shadow-md group-hover:scale-115 group-hover:bg-[#E9BF69] group-hover:text-[#193B33] group-hover:border-[#E9BF69] transition-all duration-300">
-                    <Play className="w-4 h-4 sm:w-6 sm:h-6 ml-0.5 fill-current" />
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/40 backdrop-blur-md border border-white/40 text-white flex items-center justify-center shadow-md group-hover:scale-115 group-hover:bg-[#E9BF69] group-hover:text-[#193B33] group-hover:border-[#E9BF69] transition-all duration-300">
+                    <Play className="w-5 h-5 sm:w-6 sm:h-6 ml-0.5 fill-current" />
                   </div>
                 </div>
 
                 {/* Bottom Details & Meta */}
                 <div className="relative z-10 space-y-1.5 text-left">
-                  <h3 className="text-white font-serif font-bold text-sm sm:text-base leading-snug group-hover:text-[#E9BF69] transition-colors line-clamp-2">
+                  <h3 className="text-white font-serif font-bold text-base sm:text-lg leading-snug group-hover:text-[#E9BF69] transition-colors line-clamp-2">
                     {reel.title}
                   </h3>
-                  <p className="text-white/75 text-xs line-clamp-1">
+                  <p className="text-white/75 text-xs sm:text-sm line-clamp-1">
                     {reel.caption}
                   </p>
-                  <div className="pt-1 flex items-center gap-1 text-[11px] font-bold text-[#E9BF69] group-hover:underline">
+                  <div className="pt-1 flex items-center gap-1 text-xs font-bold text-[#E9BF69] group-hover:underline">
                     <span>Watch on Instagram</span>
-                    <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </a>
@@ -1535,13 +1298,13 @@ export default function HomePage({ onOpenEnquiry }) {
           </div>
 
           {/* Interactive Pagination Dots with Left/Right Arrows */}
-          <div className="mt-4 sm:mt-6 flex items-center justify-center gap-2 sm:gap-3">
+          <div className="mt-6 sm:mt-8 flex items-center justify-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => scrollReels('left')}
               disabled={activeReelIndex === 0}
               aria-label="Previous reel"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1553,11 +1316,10 @@ export default function HomePage({ onOpenEnquiry }) {
                   type="button"
                   onClick={() => scrollToReelIndex(idx)}
                   aria-label={`Go to reel ${idx + 1}: ${reel.title}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer shrink-0 ${
-                    activeReelIndex === idx
-                      ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
-                      : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
-                  }`}
+                  className={`transition-all duration-300 rounded-full cursor-pointer ${activeReelIndex === idx
+                    ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-[#245449] shadow-xs'
+                    : 'w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#D5CEBF] hover:bg-[#245449]/50 hover:scale-125'
+                    }`}
                 />
               ))}
             </div>
@@ -1567,7 +1329,7 @@ export default function HomePage({ onOpenEnquiry }) {
               onClick={() => scrollReels('right')}
               disabled={activeReelIndex === INSTAGRAM_REELS.length - 1}
               aria-label="Next reel"
-              className="p-1.5 sm:p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
+              className="p-2 rounded-full border border-[#D5CEBF] bg-white text-[#245449] hover:bg-[#FAF7F0] disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1575,7 +1337,7 @@ export default function HomePage({ onOpenEnquiry }) {
         </div>
 
         {/* Bottom Social Link */}
-        <div className="mt-6 sm:mt-10 pb-8 sm:pb-0 text-center">
+        <div className="mt-10 text-center">
           <a
             href={siteConfig.social?.instagram || 'https://www.instagram.com/kasaa.experiences/'}
             target="_blank"
@@ -1667,7 +1429,7 @@ export default function HomePage({ onOpenEnquiry }) {
       {/* -------------------------------------------------------------
           6. FAQS ACCORDION (Side-by-side on desktop)
           ------------------------------------------------------------- */}
-      <section className="py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="w-full py-10 sm:py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-4 space-y-4">
             <h2 className="font-serif font-bold text-3xl sm:text-4xl text-[#242824] tracking-tight">
@@ -1748,7 +1510,7 @@ export default function HomePage({ onOpenEnquiry }) {
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-[#F1ECE1] flex items-center justify-between text-xs">
+                  <div className="pt-2.5 border-t border-[#F1ECE1] flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5 text-[#245449] font-semibold">
                       <Phone className="w-3.5 h-3.5 text-[#245449]" />
                       <span>Call / WhatsApp:</span>
